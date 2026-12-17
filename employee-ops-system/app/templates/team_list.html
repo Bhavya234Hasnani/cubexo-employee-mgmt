@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Teams{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Teams</h1>
+  <a href="/teams/new" class="btn btn-primary">+ New Team</a>
+</div>
+
+<form method="get" action="/teams" class="filter-bar">
+  <div>
+    <label>Search name</label>
+    <input type="text" name="q" value="{{ filters.q }}"
+           placeholder="Team name…" class="form-control" style="width:180px;" />
+  </div>
+  <div>
+    <label>Sort</label>
+    <select name="sort" class="form-control" style="width:160px;" onchange="this.form.submit()">
+      <option value="name_asc" {% if filters.sort == 'name_asc' %}selected{% endif %}>Name A–Z</option>
+      <option value="name_desc" {% if filters.sort == 'name_desc' %}selected{% endif %}>Name Z–A</option>
+      <option value="updated_desc" {% if filters.sort == 'updated_desc' %}selected{% endif %}>Recently Updated</option>
+    </select>
+  </div>
+  <div style="align-self:flex-end; display:flex; gap:.4rem;">
+    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    <a href="/teams" class="btn btn-ghost btn-sm">Clear</a>
+  </div>
+</form>
+
+<div class="table-wrap">
+  {% if teams %}
+  <table>
+    <thead>
+      <tr>
+        <th>Team Name</th>
+        <th>Team Lead</th>
+        <th>Current Members</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in teams %}
+      <tr>
+        <td>
+          <a href="/teams/{{ t.id }}" style="font-weight:600; color:var(--text);">{{ t.name }}</a>
+        </td>
+        <td>
+          {% if t.team_lead %}
+          <a href="/employees/{{ t.team_lead_id }}" class="text-sm">{{ t.team_lead.name }}</a>
+          {% else %}<span class="text-muted text-sm">—</span>{% endif %}
+        </td>
+        <td>
+          <span class="badge badge-blue">
+            {{ t.memberships | selectattr("to_date", "none") | list | length }}
+          </span>
+        </td>
+        <td>
+          <a href="/teams/{{ t.id }}/edit" class="btn btn-outline btn-xs">Edit</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <span class="empty-icon">🏷</span>
+    <p>No teams created yet.</p>
+    <a href="/teams/new" class="btn btn-primary btn-sm">Create first team</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

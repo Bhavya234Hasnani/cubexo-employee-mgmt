@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name if project else "New Project" }}{% endblock %}
+{% block content %}
+
+<div class="breadcrumb">
+  <a href="/projects">Projects</a>
+  {% if project %} / <a href="/projects/{{ project.id }}">{{ project.name }}</a>{% endif %}
+  / {{ "Edit" if project else "New Project" }}
+</div>
+
+<div class="page-header">
+  <h1>{{ "Edit — " + project.name if project else "New Project" }}</h1>
+</div>
+
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+<div class="card" style="max-width:640px;">
+  <form method="post" action="{{ ('/projects/' + project.id|string + '/edit') if project else '/projects/new' }}">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+      <div class="form-group" style="grid-column:1/-1;">
+        <label for="name">Project Name *</label>
+        <input id="name" name="name" type="text" class="form-control"
+               value="{{ form_data.name if form_data and form_data.name is defined else (project.name if project else '') }}" required />
+      </div>
+      <div class="form-group" style="grid-column:1/-1;">
+        <label for="client">Client *</label>
+        <input id="client" name="client" type="text" class="form-control"
+               value="{{ form_data.client if form_data and form_data.client is defined else (project.client if project else '') }}" required />
+      </div>
+      <div class="form-group">
+        <label for="status">Status</label>
+        {% set st = form_data.status if form_data and form_data.status is defined else (project.status.value if project else 'active') %}
+        <select id="status" name="status" class="form-control">
+          <option value="active"    {% if st == 'active'    %}selected{% endif %}>Active</option>
+          <option value="on_hold"   {% if st == 'on_hold'   %}selected{% endif %}>On Hold</option>
+          <option value="completed" {% if st == 'completed' %}selected{% endif %}>Completed</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="start_date">Start Date *</label>
+        <input id="start_date" name="start_date" type="date" class="form-control"
+               value="{{ form_data.start_date if form_data and form_data.start_date is defined else (project.start_date if project else '') }}" required />
+      </div>
+      <div class="form-group">
+        <label for="end_date">End Date</label>
+        <input id="end_date" name="end_date" type="date" class="form-control"
+               value="{{ form_data.end_date if form_data and form_data.end_date is defined else (project.end_date if project and project.end_date else '') }}" />
+      </div>
+      {% if not project %}
+      <div class="form-group" style="grid-column:1/-1;">
+        <label for="monthly_income">Monthly Income (recurring)</label>
+        <input id="monthly_income" name="monthly_income" type="number" step="0.01" min="0" class="form-control"
+               value="{{ form_data.monthly_income if form_data and form_data.monthly_income is defined and form_data.monthly_income is not none else '' }}" />
+        <span class="text-xs text-muted">Later changes are recorded as income history on the project page.</span>
+      </div>
+      {% endif %}
+      <div class="form-group">
+        <label for="tds_rate">TDS Rate (%)</label>
+        <input id="tds_rate" name="tds_rate" type="number" step="0.01" min="0" max="100" class="form-control"
+               value="{{ form_data.tds_rate if form_data and form_data.tds_rate is defined and form_data.tds_rate is not none else (project.tds_rate if project and project.tds_rate is not none else '') }}" />
+      </div>
+      <div class="form-group" style="align-self:end;">
+        <label style="display:flex; align-items:center; gap:.4rem; cursor:pointer;">
+          {% set gst_on = form_data.gst_applicable if form_data and form_data.gst_applicable is defined else (project.gst_applicable if project else true) %}
+          <input type="checkbox" name="gst_applicable" value="true" {% if gst_on %}checked{% endif %} />
+          GST Applicable
+        </label>
+        <span class="text-xs text-muted">Uncheck for GST-exempt clients (e.g. export/SEZ).</span>
+      </div>
+
+      <div class="form-group" style="grid-column:1/-1; border-top:1px solid var(--border); padding-top:1rem; margin-top:.25rem;">
+        <label for="team_id">Team *</label>
+        <select id="team_id" name="team_id" class="form-control" required
+                hx-get="/projects/team-roster"
+                hx-target="#team-roster"
+                hx-trigger="change"
+                hx-include="[name='pilot_id'],[name='co_pilot_ids']">
+          <option value="">— Select team —</option>
+          {% for t in teams %}
+          <option value="{{ t.id }}" {% if selected_team_id == t.id %}selected{% endif %}>{{ t.name }}</option>
+          {% endfor %}
+        </select>
+        <span class="text-xs text-muted">The team this project is given to. Pilot and Co-pilots are chosen from its members.</span>
+      </div>
+
+      <div id="team-roster" style="grid-column:1/-1;">
+        {% include "partials/project_team_roster.html" %}
+      </div>
+    </div>
+    <div class="d-flex gap-1 mt-3">
+      <button type="submit" class="btn btn-primary">{{ "Save Changes" if project else "Create Project" }}</button>
+      <a href="{{ '/projects/' + project.id|string if project else '/projects' }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<script>
+window.syncPilotCopilotExclusion = function () {
+  var pilot = document.getElementById('pilot_id');
+  if (!pilot) return;
+  var pilotId = pilot.value;
+  document.querySelectorAll('.copilot-option').forEach(function (label) {
+    var cb = label.querySelector('input[type=checkbox]');
+    if (!cb) return;
+    var isPilot = String(label.getAttribute('data-emp-id')) === String(pilotId);
+    if (isPilot) {
+      cb.checked = false;
+      cb.disabled = true;
+    } else {
+      cb.disabled = false;
+    }
+  });
+};
+document.body.addEventListener('htmx:afterSwap', function (ev) {
+  if (ev.target && ev.target.id === 'team-roster') {
+    window.syncPilotCopilotExclusion();
+  }
+});
+window.syncPilotCopilotExclusion();
+</script>
+{% endblock %}

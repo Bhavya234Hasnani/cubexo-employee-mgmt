@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{{ team.name if team else "New Team" }}{% endblock %}
+{% block content %}
+
+<div class="breadcrumb">
+  <a href="/teams">Teams</a>
+  {% if team %} / <a href="/teams/{{ team.id }}">{{ team.name }}</a>{% endif %}
+  / {{ "Edit" if team else "New Team" }}
+</div>
+
+<div class="page-header">
+  <h1>{{ "Edit — " + team.name if team else "New Team" }}</h1>
+</div>
+
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+<div class="card" style="max-width:640px;">
+  <form method="post" action="{{ ('/teams/' + team.id|string + '/edit') if team else '/teams/new' }}">
+    <div class="form-group">
+      <label for="name">Team Name *</label>
+      <input id="name" name="name" type="text" class="form-control"
+             value="{{ team.name if team else '' }}" required />
+    </div>
+    <div class="form-group">
+      <label for="team_lead_id">Team Lead</label>
+      <select id="team_lead_id" name="team_lead_id" class="form-control">
+        <option value="">— None —</option>
+        {% for e in employees %}
+        <option value="{{ e.id }}"
+          {% if team and team.team_lead_id == e.id %}selected{% endif %}>
+          {{ e.name }} — {{ e.designation }}
+        </option>
+        {% endfor %}
+      </select>
+      <span class="text-xs text-muted">
+        {% if team %}
+        Changing the lead is saved with this form. If the lead is not already a member, they are added to the team.
+        {% else %}
+        You can set the lead now; add members after the team is created.
+        {% endif %}
+      </span>
+    </div>
+    <div class="d-flex gap-1 mt-3">
+      <button type="submit" class="btn btn-primary">{{ "Save Changes" if team else "Create Team" }}</button>
+      <a href="{{ '/teams/' + team.id|string if team else '/teams' }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+
+{% if team %}
+{# ── Members management (edit only) — changes apply immediately ── #}
+<div class="card" style="max-width:640px; margin-top:1.25rem;">
+  <div class="d-flex align-center justify-between mb-2">
+    <span class="card-title" style="margin-bottom:0;">Members ({{ current_members|length }})</span>
+  </div>
+
+  {% if current_members %}
+  <ul class="timeline" style="margin-bottom:1rem;">
+    {% for m in current_members %}
+    <li>
+      <div class="d-flex align-center justify-between gap-1 flex-wrap">
+        <div>
+          <div class="fw-600">
+            <a href="/employees/{{ m.employee_id }}">{{ m.employee.name }}</a>
+            {% if team.team_lead_id == m.employee_id %}
+            <span class="badge badge-green" style="margin-left:.3rem;">Lead</span>
+            {% endif %}
+          </div>
+          <div class="text-xs text-muted">{{ m.employee.designation }} · since {{ m.from_date }}</div>
+        </div>
+        <form method="post" action="/teams/{{ team.id }}/remove-member/{{ m.id }}"
+              onsubmit="return confirm('Remove {{ m.employee.name }} from {{ team.name }}?')">
+          <button type="submit" class="btn btn-outline btn-xs">Remove</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-muted text-sm mb-2">No members yet. Add someone below.</p>
+  {% endif %}
+
+  <div style="border-top:1px solid var(--border); padding-top:.85rem;">
+    <form method="post" action="/teams/{{ team.id }}/add-member"
+          class="d-flex gap-1 flex-wrap align-center">
+      <div style="flex:1; min-width:200px;">
+        <label class="text-xs text-muted">Add employee</label>
+        {% if available_employees %}
+        <select name="employee_id" class="form-control" required>
+          <option value="">— Select employee —</option>
+          {% for e in available_employees %}
+          <option value="{{ e.id }}">{{ e.name }} — {{ e.designation }}</option>
+          {% endfor %}
+        </select>
+        {% else %}
+        <select class="form-control" disabled><option>No other active employees available</option></select>
+        {% endif %}
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-end;"
+              {% if not available_employees %}disabled{% endif %}>+ Add to team</button>
+    </form>
+    <p class="text-xs text-muted mt-1">
+      If they belong to another team, that membership ends today and they join this team.
+    </p>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

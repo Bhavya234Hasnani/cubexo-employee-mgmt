@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>Settings</h1>
+</div>
+
+<div class="d-flex gap-1 flex-wrap mt-2">
+
+  <div class="card" style="max-width:460px; flex:1; min-width:300px;">
+    <div class="card-title">Email Notifications (SMTP)</div>
+    <p class="text-sm mb-2 text-muted">
+      When enabled, an employee is emailed whenever they're assigned to a project.
+    </p>
+
+    <form method="post" action="/settings/email">
+      <div class="form-group">
+        <label style="display:flex; align-items:center; gap:.4rem; cursor:pointer;">
+          <input type="checkbox" name="email_enabled" value="true"
+                 {% if s and s.email_enabled %}checked{% endif %} />
+          Enable assignment emails
+        </label>
+      </div>
+
+      <div class="form-group">
+        <label for="smtp_host">SMTP Host</label>
+        <input id="smtp_host" name="smtp_host" type="text" class="form-control"
+               value="{{ s.smtp_host or '' }}" placeholder="smtp.gmail.com" />
+      </div>
+
+      <div class="form-group">
+        <label for="smtp_port">SMTP Port</label>
+        <input id="smtp_port" name="smtp_port" type="number" min="1" max="65535" class="form-control"
+               value="{{ s.smtp_port or '' }}" placeholder="587" />
+      </div>
+
+      <div class="form-group">
+        <label style="display:flex; align-items:center; gap:.4rem; cursor:pointer;">
+          <input type="checkbox" name="smtp_use_tls" value="true"
+                 {% if not s or s.smtp_use_tls %}checked{% endif %} />
+          Use STARTTLS (port 587)
+        </label>
+      </div>
+      <div class="form-group">
+        <label style="display:flex; align-items:center; gap:.4rem; cursor:pointer;">
+          <input type="checkbox" name="smtp_use_ssl" value="true"
+                 {% if s and s.smtp_use_ssl %}checked{% endif %} />
+          Use SSL / implicit TLS (port 465)
+        </label>
+      </div>
+
+      <div class="form-group">
+        <label for="smtp_username">Username</label>
+        <input id="smtp_username" name="smtp_username" type="text" class="form-control"
+               value="{{ s.smtp_username or '' }}" autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label for="smtp_password">Password</label>
+        <input id="smtp_password" name="smtp_password" type="password" class="form-control"
+               autocomplete="new-password"
+               placeholder="{% if has_password %}•••••••• (leave blank to keep current){% else %}(not set){% endif %}" />
+      </div>
+
+      <div class="form-group">
+        <label for="email_from">From Address</label>
+        <input id="email_from" name="email_from" type="email" class="form-control"
+               value="{{ s.email_from or '' }}" placeholder="defaults to the username" />
+      </div>
+
+      <div class="form-group">
+        <label for="email_from_name">From Name</label>
+        <input id="email_from_name" name="email_from_name" type="text" class="form-control"
+               value="{{ s.email_from_name or '' }}" placeholder="CubexO Operations" />
+      </div>
+
+      <button type="submit" class="btn btn-primary">Save</button>
+    </form>
+
+    <p class="text-xs text-muted mt-1">
+      The password is stored in the app database. A DB export (the Export card below) will contain it.
+    </p>
+  </div>
+
+  <div class="card" style="max-width:460px; flex:1; min-width:300px;">
+    <div class="card-title">Send a Test Email</div>
+    <p class="text-sm mb-2 text-muted">
+      Uses the settings currently saved on the left. Save any changes first.
+    </p>
+    <form method="post" action="/settings/email/test">
+      <div class="form-group">
+        <label for="test_to">Send to</label>
+        <input id="test_to" name="test_to" type="email" class="form-control" required
+               placeholder="you@example.com" />
+      </div>
+      <button type="submit" class="btn btn-primary">Send test</button>
+    </form>
+  </div>
+
+  <div class="card" style="max-width:460px; flex:1; min-width:300px;">
+    <div class="card-title">Export Database</div>
+    <p class="text-sm mb-2 text-muted">
+      Download a timestamped copy of the current SQLite database file as a backup.
+    </p>
+    <a href="/db/export" class="btn btn-primary">Download .db File</a>
+  </div>
+
+  <div class="card" style="max-width:460px; flex:1; min-width:300px;">
+    <div class="card-title">Import Database</div>
+    <p class="text-sm mb-2 text-muted">
+      Upload a <code>.db</code> file to replace the current database.
+      The current database will be automatically backed up before the swap.
+    </p>
+    <div class="alert" style="background:#fef9c3; border:1px solid #fde047; color:#713f12; font-size:.8rem; margin-bottom:.75rem;">
+      <strong>Warning:</strong> This replaces ALL current data with the imported file.
+      A backup is created automatically but double-check before proceeding.
+    </div>
+    <form method="post" action="/db/import" enctype="multipart/form-data"
+          onsubmit="return confirm('Are you sure? This will replace ALL current data with the uploaded database.')">
+      <div class="form-group">
+        <input type="file" name="file" accept=".db" class="form-control" required />
+      </div>
+      <button type="submit" class="btn btn-danger">Import &amp; Replace</button>
+    </form>
+  </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,42 @@
+{# Pilot select + Co-pilot checklist for the selected team (HTMX target). #}
+<div class="form-group" style="grid-column:1/-1;">
+  <label for="pilot_id">Pilot *</label>
+  {% if team_members %}
+  <select id="pilot_id" name="pilot_id" class="form-control" required
+          onchange="window.syncPilotCopilotExclusion && window.syncPilotCopilotExclusion()">
+    <option value="">— Select pilot —</option>
+    {% for e in team_members %}
+    <option value="{{ e.id }}" {% if selected_pilot_id == e.id %}selected{% endif %}>
+      {{ e.name }} — {{ e.designation }}
+    </option>
+    {% endfor %}
+  </select>
+  {% else %}
+  <select id="pilot_id" name="pilot_id" class="form-control" required disabled>
+    <option value="">{% if selected_team_id %}No active members in this team{% else %}Select a team first{% endif %}</option>
+  </select>
+  {% endif %}
+</div>
+
+<div class="form-group" style="grid-column:1/-1;">
+  <label>Co-pilots <span class="text-muted text-xs">(optional — select one or more)</span></label>
+  {% if team_members %}
+  <div class="copilot-checklist" style="border:1px solid var(--border); border-radius:var(--radius-sm);
+       padding:.65rem .75rem; max-height:180px; overflow:auto; background:var(--bg);">
+    {% for e in team_members %}
+    <label class="copilot-option" data-emp-id="{{ e.id }}"
+           style="display:flex; align-items:center; gap:.5rem; padding:.25rem 0; cursor:pointer;">
+      <input type="checkbox" name="co_pilot_ids" value="{{ e.id }}"
+             {% if e.id in selected_copilot_ids %}checked{% endif %}
+             {% if selected_pilot_id == e.id %}disabled{% endif %} />
+      <span>{{ e.name }} — {{ e.designation }}</span>
+    </label>
+    {% endfor %}
+  </div>
+  <span class="text-xs text-muted">Tick everyone who should be a Co-pilot. The Pilot cannot also be a Co-pilot.</span>
+  {% else %}
+  <p class="text-sm text-muted" style="margin:0;">
+    {% if selected_team_id %}Add active members to this team first.{% else %}Select a team to choose Co-pilots.{% endif %}
+  </p>
+  {% endif %}
+</div>
